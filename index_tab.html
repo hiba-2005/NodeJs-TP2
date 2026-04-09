@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard météo temps réel</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #eef4ff, #f8fbff, #edf7ff);
+      color: #1f2937;
+      min-height: 100vh;
+      padding: 30px 20px;
+    }
+
+    .page {
+      max-width: 1350px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-size: 34px;
+      color: #1d4ed8;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .header p {
+      color: #475569;
+      font-size: 15px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .left-panel {
+      padding: 20px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .panel-title {
+      font-size: 20px;
+      color: #0f172a;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    .status-box {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    thead {
+      background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    }
+
+    th {
+      text-align: left;
+      padding: 14px 12px;
+      font-size: 15px;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+
+    td {
+      padding: 13px 12px;
+      border-top: 1px solid #eef2f7;
+      font-size: 15px;
+      color: #334155;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fbff;
+    }
+
+    tbody tr:hover {
+      background: #eef6ff;
+      transition: 0.25s;
+    }
+
+    .temp-badge,
+    .rain-badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .temp-badge {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .rain-badge {
+      background: #ecfeff;
+      color: #0f766e;
+    }
+
+    .summary-box {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .summary-item {
+      background: linear-gradient(135deg, #f8fafc, #eff6ff);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .summary-label {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .right-panel {
+      padding: 20px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .chart-card {
+      background: white;
+      border-radius: 18px;
+      border: 1px solid #e2e8f0;
+      padding: 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .chart-title {
+      font-size: 18px;
+      color: #0f172a;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .chart-subtitle {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 14px;
+    }
+
+    .chart-box {
+      height: 320px;
+      position: relative;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    @media (max-width: 1100px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .left-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .header h1 {
+        font-size: 28px;
+      }
+
+      .panel-title {
+        font-size: 18px;
+      }
+
+      .chart-box {
+        height: 270px;
+      }
+
+      th, td {
+        font-size: 14px;
+        padding: 11px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <h1>Dashboard météo en temps réel</h1>
+      <p>Visualisation progressive des données météo reçues via WebSocket</p>
+    </header>
+
+    <main class="layout">
+      <section class="card left-panel">
+        <h2 class="panel-title">Suivi des données</h2>
+
+        <div id="connectionStatus" class="status-box">
+          Connexion au serveur en cours...
+        </div>
+
+        <div class="table-wrapper">
+          <table id="weatherTable">
+            <thead>
+              <tr>
+                <th>Mois</th>
+                <th>Températures</th>
+                <th>Pluie</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-item">
+            <div class="summary-label">Mois reçus</div>
+            <div id="monthsCount" class="summary-value">0</div>
+          </div>
+
+          <div class="summary-item">
+            <div class="summary-label">Température max actuelle</div>
+            <div id="currentMax" class="summary-value">--</div>
+          </div>
+
+          <div class="summary-item">
+            <div class="summary-label">Total des jours de pluie</div>
+            <div id="rainTotal" class="summary-value">0</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card right-panel">
+        <div class="charts-grid">
+          <article class="chart-card">
+            <h3 class="chart-title">Évolution des températures</h3>
+            <p class="chart-subtitle">
+              Comparaison entre les températures maximales et minimales par mois
+            </p>
+            <div class="chart-box">
+              <canvas id="temperatureChart"></canvas>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <h3 class="chart-title">Nombre de jours de pluie</h3>
+            <p class="chart-subtitle">
+              Répartition mensuelle des journées pluvieuses
+            </p>
+            <div class="chart-box">
+              <canvas id="rainChart"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <p class="footer-note">
+          Les informations s’ajoutent automatiquement toutes les 3 secondes.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const months = [];
+    const maxTemperatures = [];
+    const minTemperatures = [];
+    const rainyDays = [];
+
+    const tableBody = document.querySelector("#weatherTable tbody");
+    const connectionStatus = document.getElementById("connectionStatus");
+    const monthsCount = document.getElementById("monthsCount");
+    const currentMax = document.getElementById("currentMax");
+    const rainTotal = document.getElementById("rainTotal");
+
+    function createTempChart() {
+      const ctx = document.getElementById("temperatureChart").getContext("2d");
+
+      return new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: months,
+          datasets: [
+            {
+              label: "Température max",
+              data: maxTemperatures,
+              borderColor: "#60a5fa",
+              backgroundColor: "rgba(96, 165, 250, 0.12)",
+              fill: false,
+              lineTension: 0.25,
+              borderWidth: 3,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            },
+            {
+              label: "Température min",
+              data: minTemperatures,
+              borderColor: "#1d4ed8",
+              backgroundColor: "rgba(29, 78, 216, 0.12)",
+              fill: false,
+              lineTension: 0.25,
+              borderWidth: 3,
+              pointRadius: 4,
+              pointHoverRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          legend: {
+            labels: {
+              fontSize: 13,
+              fontColor: "#334155"
+            }
+          },
+          scales: {
+            yAxes: [
+              {
+                ticks: {
+                  beginAtZero: true,
+                  fontColor: "#475569"
+                },
+                gridLines: {
+                  color: "rgba(148, 163, 184, 0.15)"
+                }
+              }
+            ],
+            xAxes: [
+              {
+                ticks: {
+                  fontColor: "#475569"
+                },
+                gridLines: {
+                  color: "rgba(148, 163, 184, 0.08)"
+                }
+              }
+            ]
+          }
+        }
+      });
+    }
+
+    function createRainChart() {
+      const ctx = document.getElementById("rainChart").getContext("2d");
+
+      return new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: months,
+          datasets: [
+            {
+              label: "Jours de pluie",
+              data: rainyDays,
+              backgroundColor: "rgba(56, 189, 248, 0.55)",
+              borderColor: "#0284c7",
+              borderWidth: 1.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          legend: {
+            labels: {
+              fontSize: 13,
+              fontColor: "#334155"
+            }
+          },
+          scales: {
+            yAxes: [
+              {
+                ticks: {
+                  beginAtZero: true,
+                  fontColor: "#475569"
+                },
+                gridLines: {
+                  color: "rgba(148, 163, 184, 0.15)"
+                }
+              }
+            ],
+            xAxes: [
+              {
+                ticks: {
+                  fontColor: "#475569"
+                },
+                gridLines: {
+                  display: false
+                }
+              }
+            ]
+          }
+        }
+      });
+    }
+
+    function insertWeatherRow(item) {
+      const htmlRow = `
+        <tr>
+          <td>${item.mois}</td>
+          <td><span class="temp-badge">${item.tmax}° / ${item.tmin}°</span></td>
+          <td><span class="rain-badge">${item.pluie} jours</span></td>
+        </tr>
+      `;
+
+      tableBody.insertAdjacentHTML("beforeend", htmlRow);
+    }
+
+    function storeWeatherData(item) {
+      months.push(item.mois);
+      maxTemperatures.push(Number(item.tmax));
+      minTemperatures.push(Number(item.tmin));
+      rainyDays.push(Number(item.pluie));
+    }
+
+    function refreshSummary() {
+      monthsCount.textContent = months.length;
+      currentMax.textContent = months.length ? `${maxTemperatures[maxTemperatures.length - 1]}°C` : "--";
+
+      const totalRain = rainyDays.reduce((sum, value) => sum + value, 0);
+      rainTotal.textContent = totalRain;
+    }
+
+    function setStatus(message, type) {
+      connectionStatus.textContent = message;
+
+      if (type === "success") {
+        connectionStatus.style.background = "#dcfce7";
+        connectionStatus.style.color = "#166534";
+        connectionStatus.style.borderColor = "#bbf7d0";
+      } else if (type === "error") {
+        connectionStatus.style.background = "#fee2e2";
+        connectionStatus.style.color = "#991b1b";
+        connectionStatus.style.borderColor = "#fecaca";
+      } else if (type === "warning") {
+        connectionStatus.style.background = "#fef3c7";
+        connectionStatus.style.color = "#92400e";
+        connectionStatus.style.borderColor = "#fde68a";
+      } else {
+        connectionStatus.style.background = "#eff6ff";
+        connectionStatus.style.color = "#1d4ed8";
+        connectionStatus.style.borderColor = "#bfdbfe";
+      }
+    }
+
+    const tempChart = createTempChart();
+    const rainChart = createRainChart();
+
+    const socket = new WebSocket("ws://localhost:5002");
+
+    socket.addEventListener("open", () => {
+      setStatus("Connexion WebSocket établie avec succès.", "success");
+    });
+
+    socket.addEventListener("message", (event) => {
+      try {
+        const weatherData = JSON.parse(event.data);
+
+        if (weatherData.error) {
+          setStatus(weatherData.error, "error");
+          return;
+        }
+
+        storeWeatherData(weatherData);
+        insertWeatherRow(weatherData);
+        refreshSummary();
+
+        tempChart.update();
+        rainChart.update();
+      } catch (error) {
+        console.error("Erreur de lecture :", error);
+        setStatus("Les données reçues sont invalides.", "error");
+      }
+    });
+
+    socket.addEventListener("error", () => {
+      setStatus("Erreur de connexion au serveur WebSocket.", "error");
+    });
+
+    socket.addEventListener("close", () => {
+      setStatus("Connexion au serveur fermée.", "warning");
+    });
+  </script>
+</body>
+</html>
